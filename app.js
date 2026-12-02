@@ -585,7 +585,7 @@ render();
   function onMsg(e) {
     if (e.origin !== "https://form.jotform.com" || typeof e.data !== "string") return;
     const a = e.data.split(":");
-    if (a[0] === "setHeight" && (!a[2] || a[2] === FORM) && ifr && +a[1] > 0) { ifr.style.height = Math.min(+a[1], 220) + "px"; sized = true; settle(); }
+    if (a[0] === "setHeight" && (!a[2] || a[2] === FORM) && ifr && +a[1] > 0) { ifr.style.height = Math.min(+a[1], 420) + "px"; sized = true; settle(); }
   }
   /* swap the loading indicator for the form once it has loaded and reported its size */
   function settle() {

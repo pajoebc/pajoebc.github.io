@@ -241,3 +241,4 @@ h3{font-size:14px;font-weight:500;color:var(--tx2);margin:12px 0}
 @keyframes nlSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.nl-ld i{animation:none;border-top-color:rgba(11,87,208,.5)}}
 .nl-f:not(.nl-w) .nl-ld{display:none}
+.nl-f iframe{height:240px}
