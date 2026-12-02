@@ -233,3 +233,11 @@ h3{font-size:14px;font-weight:500;color:var(--tx2);margin:12px 0}
 .nl-scrim.nl-pre{visibility:hidden;pointer-events:none;animation:none}
 .nl-scrim.nl-pre .nl{animation:none}
 .nl-f{overflow:hidden;border-radius:12px}
+.nl-f{position:relative;min-height:120px}
+.nl-f iframe{transition:opacity .25s ease}
+.nl-f.nl-w iframe{position:absolute;left:0;top:0;opacity:0;pointer-events:none}
+.nl-ld{height:120px;display:flex;align-items:center;justify-content:center}
+.nl-ld i{width:22px;height:22px;border-radius:50%;border:2px solid rgba(11,87,208,.18);border-top-color:var(--bl);animation:nlSpin .8s linear infinite}
+@keyframes nlSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.nl-ld i{animation:none;border-top-color:rgba(11,87,208,.5)}}
+.nl-f:not(.nl-w) .nl-ld{display:none}

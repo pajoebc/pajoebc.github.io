@@ -565,18 +565,19 @@ $("newBtn").onclick = newAction; $("fab").onclick = newAction;
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeNew(); S.det = false; side(); render(); } });
 render();
 
-/* Newsletter popup: the form loads in the background, then the popup opens 5 seconds after the interface is visible */
+/* Newsletter popup: Jotform preloads in the background; the popup appears exactly 6.5 seconds after the interface becomes visible */
 (function () {
-  const FORM = "263336701654053", FORM_URL = "https://form.jotform.com/" + FORM;
+  const FORM = "263336701654053", FORM_URL = "https://form.jotform.com/" + FORM, DELAY = 6500;
   const get = () => { try { return sessionStorage.getItem("jd-nl"); } catch (e) { return null; } };
   const set = (v) => { try { sessionStorage.setItem("jd-nl", v); } catch (e) {} };
   if (get()) return;
-  let m = null, ifr = null, loaded = false, loadedAt = 0, sized = false, shown = false, gone = false, prevFocus = null, loads = 0;
+  let m = null, ifr = null, box = null, loaded = false, loadedAt = 0, sized = false, shown = false, gone = false, ready = false, prevFocus = null, loads = 0;
   function build() {
+    if (m) return;
     m = document.createElement("div"); m.id = "nl"; m.className = "nl-scrim nl-pre"; m.setAttribute("aria-hidden", "true");
-    m.innerHTML = `<div class="nl" role="dialog" aria-modal="true" aria-labelledby="nlt" tabindex="-1"><button class="nl-x" aria-label="Close" type="button">${I.x}</button><h2 class="nl-t" id="nlt">Join my newsletter</h2><p class="nl-p">Want to work together on your marketing? Or just want practical insights on product marketing and performance marketing? Either way, leave your email address below.</p><div class="nl-f"><iframe title="Join my newsletter" src="${FORM_URL}" allow="clipboard-write"></iframe></div></div>`;
-    document.body.appendChild(m); ifr = m.querySelector("iframe");
-    ifr.addEventListener("load", () => { loaded = true; loadedAt = performance.now(); loads++; if (loads > 1) set("done"); });
+    m.innerHTML = `<div class="nl" role="dialog" aria-modal="true" aria-labelledby="nlt" tabindex="-1"><button class="nl-x" aria-label="Close" type="button">${I.x}</button><h2 class="nl-t" id="nlt">Join my newsletter</h2><p class="nl-p">Want to work together on your marketing? Or just want practical insights on product marketing and performance marketing? Either way, leave your email address below.</p><div class="nl-f nl-w"><div class="nl-ld" role="status" aria-label="Loading form"><i></i></div><iframe title="Join my newsletter" src="${FORM_URL}" allow="clipboard-write"></iframe></div></div>`;
+    document.body.appendChild(m); ifr = m.querySelector("iframe"); box = m.querySelector(".nl-f");
+    ifr.addEventListener("load", () => { loaded = true; loadedAt = performance.now(); loads++; if (loads > 1) set("done"); settle(); });
     m.querySelector(".nl-x").addEventListener("click", () => close("closed"));
     m.addEventListener("click", (e) => { if (e.target === m) close("closed"); });
     window.addEventListener("message", onMsg);
@@ -584,7 +585,13 @@ render();
   function onMsg(e) {
     if (e.origin !== "https://form.jotform.com" || typeof e.data !== "string") return;
     const a = e.data.split(":");
-    if (a[0] === "setHeight" && (!a[2] || a[2] === FORM) && ifr && +a[1] > 0) { ifr.style.height = Math.min(+a[1], 520) + "px"; sized = true; }
+    if (a[0] === "setHeight" && (!a[2] || a[2] === FORM) && ifr && +a[1] > 0) { ifr.style.height = Math.min(+a[1], 220) + "px"; sized = true; settle(); }
+  }
+  /* swap the loading indicator for the form once it has loaded and reported its size */
+  function settle() {
+    if (ready || !loaded) return;
+    if (!sized) { setTimeout(() => { if (!ready && loaded) { ready = true; box.classList.remove("nl-w"); } }, 1200); return; }
+    ready = true; box.classList.remove("nl-w");
   }
   function onKey(e) { if (e.key === "Escape") close("closed"); }
   function close(flag) {
@@ -592,24 +599,16 @@ render();
     if (flag && get() !== "done") set(flag);
     if (prevFocus && prevFocus.focus) prevFocus.focus();
   }
-  function reveal(failed) {
-    if (shown || gone) return;
-    if (document.getElementById("md")) { setTimeout(() => reveal(failed), 3000); return; }
-    shown = true; prevFocus = document.activeElement;
-    if (failed) { const p = document.createElement("p"); p.className = "nl-e"; p.innerHTML = `The form could not load. <a href="${FORM_URL}" target="_blank" rel="noopener">Open it in a new tab</a>.`; m.querySelector(".nl-f").appendChild(p); }
+  function reveal() {
+    if (shown || gone) return; build(); shown = true; prevFocus = document.activeElement;
     m.classList.remove("nl-pre"); m.removeAttribute("aria-hidden"); document.addEventListener("keydown", onKey); m.firstChild.focus();
-  }
-  function ready(t0) {
-    if (shown || gone) return;
-    const waited = performance.now() - t0;
-    if (loaded && (sized || performance.now() - loadedAt > 1500)) reveal(false);
-    else if (waited > 12000) reveal(!loaded);
-    else setTimeout(() => ready(t0), 100);
+    settle();
+    setTimeout(() => { if (!ready && !gone) { const l = m.querySelector(".nl-ld"); if (l) l.outerHTML = `<p class="nl-e">The form could not load. <a href="${FORM_URL}" target="_blank" rel="noopener">Open it in a new tab</a>.</p>`; } }, 12000);
   }
   const idle = window.requestIdleCallback || ((f) => setTimeout(f, 300));
   idle(build);
   let started = false;
-  const start = () => { if (started) return; started = true; setTimeout(() => { if (!m) build(); ready(performance.now()); }, 5000); };
+  const start = () => { if (started) return; started = true; setTimeout(reveal, DELAY); };
   const intro = document.getElementById("intro");
   if (!intro || getComputedStyle(intro).display === "none") start();
   else {
